@@ -1,0 +1,19 @@
+# Local inputs and build output
+**/bin/
+**/obj/
+**/Effects/
+**/audio/
+*.pcm
+*.bin
+*.dll
+*.exe
+*.pdb
+*.zip
+*.log
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+.env*
+BepInEx/

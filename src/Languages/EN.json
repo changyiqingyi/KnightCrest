@@ -1,0 +1,18 @@
+{
+  "NAME": "Knight",
+  "DESC": "The memory of the Pure Nail. Extraordinary arts reborn in a distant land.",
+  "Pride_NAME": "Mark of Pride",
+  "Pride_DESC": "A token of respect from the Mantis Tribe.\nExtends normal needle strikes. Stacks with Longclaw.",
+  "Strength_NAME": "Unbreakable Strength",
+  "Strength_DESC": "A sturdy charm of tremendous strength that will never break.\nMakes the bearer's needle strikes more powerful.",
+  "Quick_NAME": "Quick Slash",
+  "Quick_DESC": "Countless unfinished nails fused together.\nShortens the delay between normal needle strikes.",
+  "Glory_NAME": "Nailmaster's Glory",
+  "Glory_DESC": "The power of Great Nailsage Sly.\nThe passion, skill and regrets of a Nailmaster deepen the bearer's mastery of Nail Arts.",
+  "Dash_NAME": "Dash Slash",
+  "Dash_DESC": "The power of Nailmaster Oro.\nA wisp of shadow from the Ancient Basin.",
+  "Cyclone_NAME": "Cyclone Slash",
+  "Cyclone_DESC": "The power of Nailmaster Mato.\nA breath of wind from the Howling Cliffs.",
+  "Great_NAME": "Great Slash",
+  "Great_DESC": "The power of Paintmaster Sheo.\nHolds Sheo’s reflections on the nail and the brush."
+}
