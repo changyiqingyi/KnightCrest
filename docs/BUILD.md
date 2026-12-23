@@ -15,7 +15,7 @@ dotnet msbuild src/KnightCrest.csproj -t:Compile -p:Configuration=Release
 
 本仓库不分发战斗资源和音频。完整构建需要自行准备有权使用且符合项目格式的输入。[资源清单](assets.sha256) 记录开发时使用的相对路径和 SHA-256。自制替代素材的哈希会不同。
 
-1. 按清单在 src/Effects 下放入 17 个嵌入资源。Combat.bin 的格式由 [CombatBank.cs](../src/CombatBank.cs) 读取。PNG 的文件名和编号参与资源寻址。
+1. 按清单在 src/Effects 下放入 18 个嵌入资源（含新版钢魂 HUD 的 `SteelWing.png` 与 `SteelCard.png`）。Combat.bin 的格式由 [CombatBank.cs](../src/CombatBank.cs) 读取。PNG 的文件名和编号参与资源寻址。
 2. 在 audio 下准备 GreatCore.stereo.pcm 和 GreatRelease.pcm。两份音频在运行时从插件目录加载。
 3. 完成上面的依赖还原后执行以下命令。
 

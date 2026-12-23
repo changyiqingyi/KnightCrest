@@ -17,7 +17,7 @@
   <ItemGroup>
     <None Update="Languages/*.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Effects/Combat.bin" LogicalName="Combat.bin" />
-    <EmbeddedResource Include="Effects/HudSilver.png" LogicalName="HudSilver.png" />
+    <EmbeddedResource Include="Effects/SteelWing.png;Effects/SteelCard.png" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Effects/SheoInk/*.png" Exclude="Effects/SheoInk/24.png;Effects/SheoInk/25.png" LogicalName="SheoInk.%(Filename).png" />
     <EmbeddedResource Include="Effects/SheoMask.png" LogicalName="SheoMask.png" />
     <EmbeddedResource Include="Effects/MastersAB.png" LogicalName="MastersAB.png" />
@@ -25,3 +25,4 @@
     <EmbeddedResource Include="Effects/GreatC/*.png" LogicalName="GreatC.%(Filename).png" />
   </ItemGroup>
 </Project>
+
