@@ -20,6 +20,14 @@ internal static class DashArt
         return System.Math.Clamp(vx,-Speed,Speed);
     }
     internal const float Speed=20f, Drift=.90f;
+    // Same total budget as the calibrated ground dash (5.2 + .9). Air dash
+    // flags end very early, while Hornet is still travelling at dash speed.
+    // Carry only existing forward momentum, never restart from rest.
+    internal static bool ContinueAir(int direction,bool facingRight,bool blocked,
+        float vx,float displacement,int elapsed)
+        => direction==(facingRight?1:-1) && !blocked && vx*direction>0 &&
+           displacement*direction>=0 && System.Math.Abs(displacement)<Travel &&
+           elapsed>=0 && elapsed<StrikeMs;
     // Average the fitted exponential over one physics step. Never restart a
     // blocked dash, reverse velocity or add speed to a late buffered release.
     internal static float Coast(float velocity,float remaining,float step)

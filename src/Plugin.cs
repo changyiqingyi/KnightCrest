@@ -10,7 +10,7 @@ namespace KnightCrest;
 [BepInDependency("org.silksong-modding.unityhelper", "1.2.0")]
 [BepInDependency("org.silksong-modding.i18n", "1.0.2")]
 [BepInDependency("Patchwork",BepInDependency.DependencyFlags.SoftDependency)]
-[BepInPlugin(Id, "Knight Crest", "1.2.1")]
+[BepInPlugin(Id, "Knight Crest", "1.2.2")]
 [BepInDependency("io.github.needleforge", "0.11.0")]
 [BepInDependency("org.silksong-modding.prepatcher", "1.4.0")]
 public sealed class Plugin : BaseUnityPlugin
@@ -21,8 +21,20 @@ public sealed class Plugin : BaseUnityPlugin
     private CrestData? registered;
     private bool lastEquipped;
     private Combat.ChargeTracker? tracker;
+    private bool initialized;
     private void LateUpdate()
     {
+        if(!initialized)
+        {
+            // Skin plugins may install Material setters in OnEnable() while
+            // their lookup tables are only built in Start(). Creating our
+            // private atlases in Awake() would land in that gap. All plugins'
+            // Start() callbacks have run before the second frame's LateUpdate.
+            if(Time.frameCount<2)return;
+            initialized=true;
+            try { Initialize(); }
+            catch(System.Exception e){Logger.LogError($"KnightCrest initialization failed: {e}");return;}
+        }
         Combat.SheoView.Tick();
         Combat.InkField.Tick();
         Combat.OroShade.Tick();
@@ -32,7 +44,7 @@ public sealed class Plugin : BaseUnityPlugin
     }
     private void Update()
     {
-        if (registered?.ToolCrest == null) return;
+        if (!initialized || registered?.ToolCrest == null) return;
         var equipped = registered.IsEquipped;
         if (equipped == lastEquipped) return;
         if (!equipped) Combat.ChargeAccess.ClearSelection();
@@ -56,7 +68,7 @@ public sealed class Plugin : BaseUnityPlugin
         attack.TinkerHitbox=System.Array.ConvertAll(cut.Clash,p=>new Vector2(p.x,p.y));
     }
 
-    private void Awake()
+    private void Initialize()
     {
         PrivateAtlas.Install(patches,Logger);
         Combat.CombatBank.Load();

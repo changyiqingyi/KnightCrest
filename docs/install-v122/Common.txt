@@ -1,0 +1,32 @@
+﻿4. 正确安装后应当看到以下两个文件。
+   BepInEx\plugins\KnightCrest\KnightCrest.dll
+   BepInEx\patchers\silksong_modding-SilksongPrepatcher\SilksongPrepatcher.dll
+   启动补丁需要提前加载，必须留在 patchers 目录。
+5. 从 Steam 启动游戏，进入存档，在长椅的纹章界面选「骑士」。无需创建新存档。
+6. 装备「骑士」后，离开长椅也能打开纹章界面，选中中央紫槽更换或卸下特殊工具。
+   四件紫色工具一次只能装备一件。蓝槽、黄槽和纹章切换仍遵循原版规则。
+   查看八件工具、三种剑技和搭配说明，请打开 BepInEx\plugins\KnightCrest\骑士纹章.md。
+
+升级及共用前置
+• 从 v1.2.1 升级时，请退出游戏并备份旧版，更新 KnightCrest.dll、骑士纹章.md 和 Languages 文件夹。若使用过旧诊断包，请移出 KCDoctor.dll，避免收到旧版提示。
+• 从 v1.1.x 升级时，先退出游戏并备份插件目录。使用 Mod 包更新 BepInEx/plugins/KnightCrest 下的 KnightCrest.dll、Languages 文件夹和骑士纹章.md。请同时更新中英文文本，以显示「稳定之体」的名称和描述。前置版本相同时无需重装。
+• 从更早版本升级时，将旧的 plugins\KnightCrest 整个移到游戏目录外备份，再安装新目录。
+  直接覆盖可能留下旧版角色插件。若之前用过小骑士切换功能，先在旧环境切回大黄蜂并保存。
+  本版不读写旧角色插件配置。不要删除个人存档或其他 Mod 的配置。
+• 本包附带 SilksongPrepatcher 1.4.0、Needleforge 0.11.0、FsmUtil 0.3.17、
+  UnityHelper 1.2.0、WavLib 1.1.1 和 I18N 1.1.1。
+  如果已有相同版本的共用前置，请跳过对应 DLL。plugins 与 patchers 各自都要检查，
+  尤其注意 PrepatcherPlugin.dll 和 SilksongPrepatcher.dll 分属两个目录，每种只保留一份。
+• 如使用 Mod 管理器，请避免在同一个配置中同时启用管理器安装版和手动安装版。
+
+故障排查
+• 若没有「骑士」，先检查上面两条路径。启动后查看 BepInEx\LogOutput.log，搜索
+  Loading [Knight Crest 1.2.2] 和 KnightCrest registration complete。若缺少记录，核对加载器与前置。
+• 若没有中文或蓄力斩音效，请确认 Languages 文件夹和两份 PCM 文件与 KnightCrest.dll 一起保留。
+• 本版不带自动按键、木桩、加钱插件和开发诊断。
+
+卸载
+请在每个使用过本 Mod 的存档中卸下新增工具，包括其他纹章和额外槽上的工具，切回原版纹章并保存退出。
+把 BepInEx\plugins\KnightCrest 移出游戏目录。其他 Mod 仍需要的 Dependencies 组件请另行保留。
+如果没有其他 Mod 使用这次添加的预加载补丁，可一并移出上面的 patchers 子目录。
+仅在原先为纯净环境且不再使用任何 Mod 时，才移出 Full 版新增的加载器文件。原有文件请从备份恢复。

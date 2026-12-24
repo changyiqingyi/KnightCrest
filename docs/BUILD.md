@@ -1,4 +1,4 @@
-# 构建骑士纹章 v1.2.1
+# 构建骑士纹章 v1.2.2
 
 开发验证环境为 Windows x64、.NET SDK 10.0.405，项目目标为 netstandard2.1。编译引用由 NuGet 提供，版本见 src/packages.lock.json，源见 nuget.config。请从仓库根目录执行。
 
@@ -27,4 +27,4 @@ dotnet build src/KnightCrest.csproj -c Release --no-restore -p:DebugType=None -p
 
 已验证的运行环境包括 BepInEx 5.4.23.4、SilksongPrepatcher 1.4.0（patchers 和 plugins 两部分）、Needleforge 0.11.0、FsmUtil 0.3.17、UnityHelper 1.2.0、WavLib 1.1.1 和 I18N 1.1.1。共用组件各保留一份。
 
-启动后查看 BepInEx/LogOutput.log，确认出现 Loading [Knight Crest 1.2.1] 和 KnightCrest registration complete。在长椅装备骑士纹章，离开长椅后检查紫槽能否换装，同时确认蓝槽、黄槽仍受原版限制。
+启动后查看 BepInEx/LogOutput.log，确认出现 Loading [Knight Crest 1.2.2] 和 KnightCrest registration complete。在长椅装备骑士纹章，离开长椅后检查紫槽能否换装，同时确认蓝槽、黄槽仍受原版限制。

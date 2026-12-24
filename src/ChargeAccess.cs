@@ -19,6 +19,7 @@ internal static class ChargeAccess
         harmony.PatchAll(typeof(WallDirection));
         harmony.PatchAll(typeof(QueueInput));
         harmony.PatchAll(typeof(Release));
+        harmony.PatchAll(typeof(AirLaunch));
         harmony.PatchAll(typeof(Gate));
         harmony.PatchAll(typeof(Duration));
         Limit=(Func<HeroController,float>)AccessTools.PropertyGetter(typeof(HeroController),"CurrentNailChargeTime")
@@ -71,6 +72,19 @@ internal static class ChargeAccess
     }
     private static bool CheckUnlock(PlayerData _, string name, bool value) =>
         value || (evaluating && name == "hasChargeSlash");
+
+    [HarmonyPatch(typeof(HeroController), "HeroDash")]
+    private static class AirLaunch
+    {
+        static void Postfix(HeroController __instance,bool __0)
+        {
+            if(!Equipped)return;
+            var h=__instance;
+            // Record the launch unconditionally; release rules still require
+            // a full charge, including when the charge completes mid-dash.
+            arts?.RecordAirLaunch(h,!__0 && h.cState.airDashing && !h.IsDashingDown());
+        }
+    }
 
     [HarmonyPatch(typeof(HeroController), "CanNailArt")]
     private static class Release

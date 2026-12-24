@@ -1,0 +1,16 @@
+﻿骑士纹章 Knight Crest v1.2.2 · 完整环境版 Full
+Windows 64 位 / Steam《空洞骑士：丝之歌》
+
+适合尚未安装 Mod 的游戏目录。已附丝之歌专用 BepInExPack 1.0.3（BepInEx 5.4.23.4、Doorstop 4.4.1）、
+默认配置以及通用前置。请自行安装游戏。无需另装本体包、小骑士角色 Mod 或 KnightCore。
+
+安装
+1. 退出游戏，建议先备份存档。在 Steam 库右键游戏，选择「管理」→「浏览本地文件」。
+2. 如果已安装 BepInEx 5，请用 Mod 版。若有其他加载器，先核对已有 winhttp.dll 的来源，不要直接覆盖。
+3. 将 ZIP 内下列文件和文件夹一起解压到 Hollow Knight Silksong.exe 所在目录，不要额外嵌套一层目录。
+   BepInEx\
+   winhttp.dll
+   doorstop_config.ini
+   .doorstop_version
+   steam_appid.txt
+   这些是下载的 Windows 加载环境和启动文件。请保留默认配置 BepInEx\config\BepInEx.cfg。

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using BepInEx.Bootstrap;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -11,12 +12,39 @@ namespace KnightCrest;
 internal static class PrivateAtlas
 {
     const string Prefix="KnightCrest_Private_";
+    const string T2DOnly="com.yourname.customizer.t2donly";
     [ThreadStatic] static bool building;
+    static ManualLogSource? guardLog;
+    static bool guardChecked;
+
+    // CustomizerT2DOnly hooks Material setters in OnEnable(), but builds its
+    // _keys/_map lookup in Start(). If its skin folder is absent, Start() bails
+    // out and leaves _keys null forever, so TrySwap throws on any material
+    // assignment. Supply an empty lookup once when the field is still null;
+    // a healthy CustomizerT2DOnly overwrites it with its real keys in Start().
+    static void GuardCustomizerT2D()
+    {
+        if(guardChecked)return;
+        guardChecked=true;
+        if(!Chainloader.PluginInfos.TryGetValue(T2DOnly,out var info) || !info.Instance)return;
+        try
+        {
+            var field=info.Instance.GetType().GetField("_keys",BindingFlags.Instance|BindingFlags.NonPublic);
+            if(field!=null && field.GetValue(info.Instance)==null)
+            {
+                field.SetValue(info.Instance,new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                guardLog?.LogInfo("KC CustomizerT2DOnly empty lookup guard applied");
+            }
+        }
+        catch(Exception e){guardLog?.LogWarning("KC CustomizerT2DOnly lookup guard unavailable: "+e.Message);}
+    }
 
     // Patchwork scans all tk2d collections at init and reload. Generated
     // materials can contain shader paths and are not skin files.
     internal static void Install(Harmony patches,ManualLogSource log)
     {
+        guardLog=log;
+        GuardCustomizerT2D();
         if(!Chainloader.PluginInfos.TryGetValue("Patchwork",out var plugin) || !plugin.Instance)return;
         try
         {
@@ -39,6 +67,7 @@ internal static class PrivateAtlas
     internal static tk2dSpriteCollectionData Create(string key,IEnumerable<Texture2D> sprites,
         IEnumerable<Vector2> spriteCenters,float pixelsPerUnit)
     {
+        GuardCustomizerT2D();
         bool previous=building;
         building=true;
         try

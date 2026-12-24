@@ -31,6 +31,15 @@ internal sealed class PairedArts
     private float sprintVx;
     private int dashBegin, strikeAt;
     private float dashX, launchX;
+    private int airDirection, airBegin, carryDirection;
+    private float airX, airVx;
+    internal void RecordAirLaunch(HeroController h,bool air)
+    {
+        airDirection=air ? (h.cState.facingRight?1:-1) : 0;
+        if(!air)return;
+        airBegin=NowMs;
+        airX=h.Body.position.x;
+    }
     private static int NowMs => Mathf.RoundToInt(Time.time*1000);
     private static bool Allowed(HeroController hc)
     {
@@ -43,6 +52,7 @@ internal sealed class PairedArts
     {
         if(!charged || hc is null || !hc) { grace.Clear(); sprinter=null; tracking=false; return; }
         var s=hc.cState;
+        if(s.onGround || s.touchingWall || s.wallSliding || s.wallScrambling || !Allowed(hc))airDirection=0;
         bool dash=ArtRules.InDash(s.dashing,s.airDashing,s.isSprinting,s.backDashing,s.isHarpoonDashing,s.superDashing);
         if(dash && !tracking){dashBegin=NowMs;dashX=hc.Body.position.x;}
         tracking=dash;
@@ -50,11 +60,12 @@ internal sealed class PairedArts
         if(s.isSprinting && s.onGround && Allowed(hc)) { sprinter=hc; lastSprint=NowMs; }
         grace.Observe(hc.GetInstanceID(),NowMs,dash,s.airDashing,Allowed(hc));
     }
-    internal void Clear() { ticket.Clear(); capturedHero=null; sprinter=null; grace.Clear(); }
+    internal void Clear() { ticket.Clear(); capturedHero=null; sprinter=null; grace.Clear(); airDirection=0; }
     internal void Accept(HeroController hc, float timer, bool accepted)
     {
         if(!accepted || !crestOwner.IsEquipped || !hc) { Clear(); return; }
-        int age=grace.Consume(hc.GetInstanceID(),NowMs,Allowed(hc),out _);
+        int age=grace.Consume(hc.GetInstanceID(),NowMs,Allowed(hc),out bool wasAir);
+        int direction=airDirection;
         int sprintAge=hc.cState.isSprinting?0:(sprinter==hc?NowMs-lastSprint:-1);
         Clear();
         var s=hc.cState;
@@ -69,6 +80,16 @@ internal sealed class PairedArts
         if(dash && art==Art.DashSlash)OroShade.Commit(hc);
         strikeAt=dash ? (tracking?dashBegin:NowMs)+DashArt.StrikeMs : NowMs+(sprintVx!=0?DashArt.SprintLeadMs:0);
         launchX=tracking && sprintVx==0?dashX:hc.Body.position.x;
+        carryDirection=0;
+        if(art==Art.DashSlash && (s.airDashing || (buffered && wasAir)) &&
+           DashArt.ContinueAir(direction,s.facingRight,s.onGround || s.touchingWall || reverse,
+               hc.Body.linearVelocity.x,hc.Body.position.x-airX,NowMs-airBegin))
+        {
+            launchX=airX;
+            strikeAt=airBegin+DashArt.StrikeMs;
+            carryDirection=direction;
+            airVx=Mathf.Clamp(hc.Body.linearVelocity.x,-DashArt.Speed,DashArt.Speed);
+        }
         tracking=false;
         capturedHero=hc;
         ticket.Capture(art,Time.time,keys.Up.IsPressed,keys.Down.IsPressed);
@@ -95,6 +116,8 @@ internal sealed class PairedArts
                 runner.StrikeAt=strikeAt;
                 runner.LaunchX=launchX;
                 runner.SprintVx=sprintVx;
+                runner.AirDirection=carryDirection;
+                runner.AirVx=airVx;
                 fsm.Fsm.Event(special);
                 return;
             }
@@ -130,7 +153,8 @@ internal sealed class PairedArts
         private MatoWind? wind;
         private bool mato;
         internal int StrikeAt;
-        internal float LaunchX, SprintVx;
+        internal float LaunchX, SprintVx, AirVx;
+        internal int AirDirection;
         private float strikePhysicsTime;
         private bool movingRelease;
         private readonly CycloneEffect? cyclone;
@@ -163,8 +187,15 @@ internal sealed class PairedArts
             clock=new ArtClock(Selected);
             start=Time.time;
             movingRelease=Selected==Art.DashSlash && StrikeAt>NowMs;
+#if KC_DASH_QA
+            if(Selected==Art.DashSlash)log.LogInfo($"DashQA enter air={!hero.cState.onGround} carry={AirDirection} lead={StrikeAt-NowMs} x={hero.Body.position.x:F3} dx={hero.Body.position.x-LaunchX:F3} vx={hero.Body.linearVelocity.x:F2} native={hero.DASH_SPEED}/{hero.AIR_DASH_TIME}");
+#endif
             // The vanilla art FSM can zero horizontal speed on entry. Transfer
             // once only, leaving collisions and recovery in control afterwards.
+            if(movingRelease && AirDirection!=0 && hero && Allowed(hero) &&
+                !hero.cState.onGround && !hero.cState.touchingWall && !hero.cState.wallSliding &&
+                hero.cState.facingRight==(AirDirection>0) && hero.Body.linearVelocity.x==0)
+                hero.Body.linearVelocity=new Vector2(AirVx,hero.Body.linearVelocity.y);
             if(movingRelease && SprintVx!=0 && hero && Allowed(hero) && hero.cState.onGround &&
                 hero.cState.facingRight==(SprintVx>0))
             {
@@ -226,6 +257,13 @@ internal sealed class PairedArts
                     int leftMs=StrikeAt-NowMs;
                     float remaining=DashArt.Travel-Mathf.Abs(body.position.x-LaunchX);
                     waiting=leftMs>0 && clock.Delivered==0 && remaining>DashArt.Speed*Time.fixedDeltaTime*.28f;
+                    if(AirDirection!=0 && (state.touchingWall || state.wallSliding || state.wallScrambling ||
+                        velocity.x*AirDirection<=0 || state.facingRight!=(AirDirection>0)))
+                    {
+                        waiting=false;
+                        movingRelease=false;
+                        StrikeAt=NowMs;
+                    }
                     if(waiting)
                         body.linearVelocity=new Vector2(DashArt.Coast(velocity.x,remaining,Time.fixedDeltaTime),velocity.y);
                 }
@@ -237,6 +275,9 @@ internal sealed class PairedArts
                     if(cue==Cue.DashStrike)
                     {
                         strikePhysicsTime=Time.fixedTime;
+#if KC_DASH_QA
+                        log.LogInfo($"DashQA strike ms={ms} dx={body.position.x-LaunchX:F3} vx={velocity.x:F2}");
+#endif
                     }
                     float vx=movingRelease && cue!=Cue.End
                         ? DashArt.Recover(velocity.x,Time.fixedTime-strikePhysicsTime,Time.fixedDeltaTime) : 0;
@@ -332,6 +373,9 @@ internal sealed class PairedArts
         }
         public override void OnExit()
         {
+#if KC_DASH_QA
+            if(Selected==Art.DashSlash && hero)log.LogInfo($"DashQA end dx={hero.Body.position.x-LaunchX:F3} hits={clock?.Delivered}");
+#endif
             if(Selected==Art.DashSlash)OroShade.Stop("exit");
             lift?.Stop();lift=null;
             if(Selected==Art.CycloneSlash){pose.End();wind?.Stop();cyclone?.Stop();}
