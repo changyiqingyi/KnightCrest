@@ -42,7 +42,7 @@ internal static class KnightHud
         try
         {
             var frame=Load("SteelWing",824,Height);
-            var data=Tk2dUtil.CreateTk2dSpriteCollection(sprites:new[]{frame},
+            var data=PrivateAtlas.Create("KnightHud",sprites:new[]{frame},
                 spriteCenters:new[]{new Vector2(PivotX-250,Height/2)},pixelsPerUnit:Ppu);
             UnityEngine.Object.DontDestroyOnLoad(data.gameObject);
             tk2dSpriteAnimationClip Clip(string suffix,bool idle=false)=>new() {

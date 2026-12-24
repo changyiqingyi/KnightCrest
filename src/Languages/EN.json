@@ -1,6 +1,8 @@
 {
   "NAME": "Knight",
   "DESC": "The memory of the Pure Nail. Extraordinary arts reborn in a distant land.",
+  "Steady_NAME": "Steady Body",
+  "Steady_DESC": "Keeps the bearer steady.\nPrevents horizontal recoil when needle strikes hit enemies or walls.",
   "Pride_NAME": "Mark of Pride",
   "Pride_DESC": "A token of respect from the Mantis Tribe.\nExtends normal needle strikes. Stacks with Longclaw.",
   "Strength_NAME": "Unbreakable Strength",

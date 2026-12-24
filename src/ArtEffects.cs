@@ -77,7 +77,7 @@ internal sealed class ArtEffects
             tex.SetPixels32(pixels);tex.Apply(false,false);
             textures[i]=tex;
         }
-        var data=Tk2dUtil.CreateTk2dSpriteCollection(sprites:textures,spriteCenters:centers,pixelsPerUnit:32f);
+        var data=PrivateAtlas.Create("ArtEffects",sprites:textures,spriteCenters:centers,pixelsPerUnit:32f);
         UnityEngine.Object.DontDestroyOnLoad(data.gameObject);
         library=data.gameObject.AddComponent<tk2dSpriteAnimation>();
         tk2dSpriteAnimationClip Create(string key,int start,int count,int on,int off,float fps)

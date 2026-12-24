@@ -20,7 +20,7 @@ internal static class BladeArc
             frames[i]=LoadFrame(i);
             centers[i]=new Vector2(408,180);
         }
-        var data=Tk2dUtil.CreateTk2dSpriteCollection(sprites:frames,spriteCenters:centers,pixelsPerUnit:Ppu);
+        var data=PrivateAtlas.Create("BladeArc",sprites:frames,spriteCenters:centers,pixelsPerUnit:Ppu);
         UnityEngine.Object.DontDestroyOnLoad(data.gameObject);
         var library=data.gameObject.AddComponent<tk2dSpriteAnimation>();
         var sequence=new tk2dSpriteAnimationFrame[Count];

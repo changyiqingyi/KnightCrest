@@ -9,7 +9,8 @@ namespace KnightCrest;
 
 [BepInDependency("org.silksong-modding.unityhelper", "1.2.0")]
 [BepInDependency("org.silksong-modding.i18n", "1.0.2")]
-[BepInPlugin(Id, "Knight Crest", "1.1.1")]
+[BepInDependency("Patchwork",BepInDependency.DependencyFlags.SoftDependency)]
+[BepInPlugin(Id, "Knight Crest", "1.2.0")]
 [BepInDependency("io.github.needleforge", "0.11.0")]
 [BepInDependency("org.silksong-modding.prepatcher", "1.4.0")]
 public sealed class Plugin : BaseUnityPlugin
@@ -57,6 +58,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void Awake()
     {
+        PrivateAtlas.Install(patches,Logger);
         Combat.CombatBank.Load();
         var art = Emblem.Load();
         var crest = NeedleforgePlugin.AddCrest("KnightCrest",
@@ -68,6 +70,7 @@ public sealed class Plugin : BaseUnityPlugin
         CrestCompletion.Log=Logger;
         patches.PatchAll(typeof(CrestCompletion));
         Combat.BlueTools.Register(patches,Logger,Sheet,Emblem.Configure(crest));
+        patches.PatchAll(typeof(Combat.FlatWallContact));
         patches.PatchAll(typeof(Combat.MatoLift));
         patches.PatchAll(typeof(Emblem.PreviewPosition));
         patches.PatchAll(typeof(Emblem.LegacySlots));
@@ -79,6 +82,7 @@ public sealed class Plugin : BaseUnityPlugin
         var arts = new Combat.PairedArts(crest, Logger);
         var moves = crest.Moveset;
         var core=Combat.CoreCuts.TryLoad(Logger);
+        if(core!=null)patches.PatchAll(typeof(Combat.PrideCuts));
         moves.Slash = FlatSlash(false,core);
         moves.AltSlash = FlatSlash(true,core);
         var wall=VanillaAttacks.Wanderer.WallSlash();

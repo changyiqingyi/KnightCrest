@@ -63,6 +63,8 @@ internal sealed class CoreCuts
             var library=owner.AddComponent<tk2dSpriteAnimation>();
             library.clips=clips;
             SheoPaint.Prepare(clips,false);
+            try { PrideCuts.BuildVariants(clips); }
+            catch(Exception e){ log.LogWarning($"KC Mantis fallback: {e}"); }
             UnityEngine.Object.DontDestroyOnLoad(owner);
             return new CoreCuts(library,audio);
         }

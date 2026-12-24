@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using System.Reflection.Emit;
+using HarmonyLib;
+using UnityEngine;
+using GlobalEnums;
+
+namespace KnightCrest.Combat;
+
+internal static class ImpactRules
+{
+    // Change the outgoing hit only. The damager can be shared by multiple targets in one tick.
+    internal static IEnumerable<CodeInstruction> AdjustDirection(IEnumerable<CodeInstruction> input,BepInEx.Logging.ManualLogSource log)
+    {
+        var field=AccessTools.Field(typeof(HitInstance),nameof(HitInstance.Direction));
+        var code=new List<CodeInstruction>(input);
+        if(code.FindAll(x=>x.StoresField(field)).Count!=1)
+        {
+            log.LogWarning("KC art direction skipped: unexpected direction assignment");
+            return code;
+        }
+        int i=code.FindIndex(x=>x.StoresField(field));
+        code.Insert(i,new CodeInstruction(OpCodes.Ldarg_0));
+        code.Insert(i+1,new CodeInstruction(OpCodes.Ldarg_1));
+        code.Insert(i+2,new CodeInstruction(OpCodes.Call,AccessTools.Method(typeof(ImpactRules),nameof(Direction))));
+        return code;
+    }
+
+    static float Direction(float original,DamageEnemies source,GameObject target)
+    {
+        if(!source || !target || !ChargeAccess.Equipped)return original;
+        var hero=HeroController.UnsafeInstance;
+        if(!hero || !source.transform.IsChildOf(((Component)hero).transform))return original;
+        var name=source.name;
+        if(name is not ("Knight Great Slash" or "KC Dash Slash" or "KC Cyclone"))return original;
+        bool right=hero.cState.facingRight;
+        if(name=="KC Cyclone")
+        {
+            var body=target.GetComponentInParent<HealthManager>();
+            float dx=(body ? body.transform : target.transform).position.x-((Component)hero).transform.position.x;
+            if(Mathf.Abs(dx)>.001f)right=dx>0;
+        }
+        return right ? 0f : 180f;
+    }
+}
+
+// Only regular horizontal kickback from needle impacts. Do not intercept
+// control transitions, charged attacks, dedicated bouncers or damage recoil.
+[HarmonyPatch]
+internal static class SteadyBody
+{
+    static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+    {
+        foreach(var (type,method) in new (System.Type,string)[]{
+            (typeof(NailSlashRecoil),"HitResponse"),
+            (typeof(NailSlashTerrainThunk),"HandleCollision"),
+            (typeof(NailSlashTerrainThunk),"HandleQueuedCollision"),
+            (typeof(HeroController),"TryDoTerrainThunk"),
+            (typeof(TinkEffect),"TryDoTinkReactionNoDamager"),
+            (typeof(ThunkTarget),"OnTriggerEnter2D"),
+            (typeof(ThunkTarget),"TryThunk"),
+            (typeof(HealthManager),"Invincible"),
+            (typeof(HitResponse),"Hit"),
+            (typeof(HitRigidbody2D),"Hit"),
+            (typeof(Lever),"Hit")
+        }){
+            var target=AccessTools.DeclaredMethod(type,method);
+            if(target!=null)yield return target;
+        }
+    }
+
+    static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> input, System.Reflection.MethodBase original)
+    {
+        var left=AccessTools.Method(typeof(HeroController),"RecoilLeft");
+        var right=AccessTools.Method(typeof(HeroController),"RecoilRight");
+        var wrap=AccessTools.Method(typeof(SteadyBody),nameof(Apply));
+        string origin=original.DeclaringType!.Name+"."+original.Name;
+        foreach(var op in input)
+        {
+            if(!op.Calls(left) && !op.Calls(right)){yield return op;continue;}
+            yield return new CodeInstruction(op.Calls(left)?OpCodes.Ldc_I4_1:OpCodes.Ldc_I4_0).MoveLabelsFrom(op);
+            yield return new CodeInstruction(OpCodes.Ldstr,origin);
+            yield return new CodeInstruction(OpCodes.Call,wrap);
+        }
+    }
+    static void Apply(HeroController hero,bool left,string origin)
+    {
+        if(hero==HeroController.UnsafeInstance && BlueTools.SteadyEquipped)return;
+        if(left)hero.RecoilLeft();else hero.RecoilRight();
+    }
+}
+// A deep horizontal clash polygon may graze the floor before hitting a
+// wall. The native handler consumes its cooldown even for a rejected hit.
+[HarmonyPatch(typeof(NailSlashTerrainThunk),"HandleCollision")]
+internal static class FlatWallContact
+{
+    static bool Prefix(NailSlashTerrainThunk __instance,Collision2D __0)
+    {
+        if(__0==null || __0.contactCount==0 || __0.gameObject.layer!=(int)PhysLayers.TERRAIN)return true;
+        var h=HeroController.UnsafeInstance;
+        if(!h || !h.cState.onGround || !ChargeAccess.Equipped || h.CurrentConfigGroup is not {} cfg)return true;
+        var attack=__instance.transform.parent;
+        if(!attack || (attack.gameObject!=cfg.NormalSlashObject && attack.gameObject!=cfg.AlternateSlashObject))return true;
+        if(__0.gameObject.GetComponent<ForceThunker>())return true;
+        float foot=((Component)h).transform.position.y-1.1f;
+        for(int i=0;i<__0.contactCount;i++){
+            var c=__0.GetContact(i);
+            if(c.normal.y<.7f || c.point.y>foot)return true;
+        }
+        return false;
+    }
+}

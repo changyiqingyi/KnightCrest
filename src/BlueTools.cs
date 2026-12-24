@@ -12,7 +12,7 @@ namespace KnightCrest.Combat;
 
 internal static class BlueTools
 {
-    private static ToolData pride=null!, strength=null!, quick=null!, glory=null!, mato=null!, oro=null!, sheo=null!;
+    private static ToolData steady=null!, pride=null!, strength=null!, quick=null!, glory=null!, mato=null!, oro=null!, sheo=null!;
     private static ManualLogSource log=null!;
     // List entries and equipped icons use different renderers. Keep the
     // same texture and centered pivot, with an independent size per view.
@@ -118,6 +118,8 @@ internal static class BlueTools
         mato=Add("Cyclone",-1,purple);
         oro=Add("Dash",-1,purple);
         sheo=Add("Great",-1,purple);
+        steady=Add("Steady",14,ToolItemType.Yellow);
+        harmony.PatchAll(typeof(SteadyBody));
         var maker=AccessTools.TypeByName("Needleforge.Makers.ToolMaker");
         var create=maker==null ? null : AccessTools.Method(maker,"CreateBasicTool");
         if(create!=null)harmony.Patch(create,prefix:new HarmonyMethod(typeof(BlueTools),nameof(Reuse)));
@@ -130,7 +132,7 @@ internal static class BlueTools
 
     // A second manager Awake can reuse the same ToolItemList. Never suppress
     // creation in a fresh list, or touch another mod's tools.
-    internal static bool Owns(string name)=>name is "KCQuick" or "KCPride" or "KCStrength" or "KCGlory" or "KCCyclone" or "KCDash" or "KCGreat";
+    internal static bool Owns(string name)=>name is "KCSteady" or "KCQuick" or "KCPride" or "KCStrength" or "KCGlory" or "KCCyclone" or "KCDash" or "KCGreat";
 
     private static bool Reuse(string __2,ref ToolItemBasic __result)
     {
@@ -160,6 +162,8 @@ internal static class BlueTools
 
     // Whitelist ordinary player attacks only. ChargeSlash, spells, tools and
     // other damage sources do not qualify, even when wielded by the hero.
+    internal static bool PrideEquipped=>pride!=null && pride.IsEquipped;
+    internal static bool SteadyEquipped=>steady!=null && steady.IsEquipped;
     static bool Ordinary(GameObject obj,out bool vertical)
     {
         vertical=false;
@@ -217,6 +221,7 @@ internal static class BlueTools
     {
         static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
+            instructions=ImpactRules.AdjustDirection(instructions,log);
             var field=AccessTools.Field(typeof(HitInstance),"DamageDealt");
             var code=new List<CodeInstruction>(instructions);
             if(code.FindAll(x=>x.StoresField(field)).Count!=1)

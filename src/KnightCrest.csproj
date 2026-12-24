@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Nullable>enable</Nullable>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
@@ -16,6 +16,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="Languages/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Effects/Steady.png" LogicalName="Steady.png" />
+    <EmbeddedResource Include="Effects/Pride.bin" LogicalName="Pride.bin" />
     <EmbeddedResource Include="Effects/Combat.bin" LogicalName="Combat.bin" />
     <EmbeddedResource Include="Effects/SteelWing.png;Effects/SteelCard.png" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Effects/SheoInk/*.png" Exclude="Effects/SheoInk/24.png;Effects/SheoInk/25.png" LogicalName="SheoInk.%(Filename).png" />
@@ -25,4 +27,3 @@
     <EmbeddedResource Include="Effects/GreatC/*.png" LogicalName="GreatC.%(Filename).png" />
   </ItemGroup>
 </Project>
-

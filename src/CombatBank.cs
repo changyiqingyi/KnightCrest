@@ -110,10 +110,18 @@ internal sealed class CombatBank
         ChargePosition=V();ChargeScale=V();
         foreach(int id in new[]{13,25,32,26})icons.Add(id,IconSprite("KC charm "+id));
         Ring=IconSprite("KC ring");
+        using var resource=typeof(CombatBank).Assembly.GetManifestResourceStream("Steady.png") ?? throw new InvalidDataException("Steady.png");
+        using var bytes=new MemoryStream();
+        resource.CopyTo(bytes);
+        var steady=new Texture2D(2,2,TextureFormat.RGBA32,false)
+            {name="KC charm 14",wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+        if(!ImageConversion.LoadImage(steady,bytes.ToArray(),true))throw new InvalidDataException("Steady.png");
+        icons[14]=Sprite.Create(steady,new Rect(0,0,steady.width,steady.height),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+        icons[14].name=steady.name;
         Audio("Spin");Audio("Rise");Audio("Burst");Audio("Shade");
         if(r.ReadString()!="end" || input.Position!=input.Length || textures.Count!=70)
             throw new InvalidDataException("Incomplete combat bank");
-        var data=Tk2dUtil.CreateTk2dSpriteCollection(sprites:textures,spriteCenters:centers,pixelsPerUnit:64f);
+        var data=PrivateAtlas.Create("CombatBank",sprites:textures,spriteCenters:centers,pixelsPerUnit:64f);
         UnityEngine.Object.DontDestroyOnLoad(data.gameObject);
         var indices=new int[textures.Count];
         for(int i=0;i<textures.Count;i++)
