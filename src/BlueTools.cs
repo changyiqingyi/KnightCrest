@@ -147,8 +147,7 @@ internal static class BlueTools
     internal static bool MatoEquipped()=>Purple("KCCyclone",mato);
     private static bool Purple(string name,ToolData item)
     {
-        var slots=ChargeAccess.Equipped ? ToolItemManager.GetEquippedToolsForCrest("KnightCrest") : null;
-        return slots!=null && slots.Count==6 && slots[5] && slots[5].name==name && item.IsEquipped;
+        return VioletSelection.Selected()==name && item.IsEquipped;
     }
 
     internal static (float damage,Vector2 range) ArtStats(Art art)

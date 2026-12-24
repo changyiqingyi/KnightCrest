@@ -154,6 +154,9 @@ internal static class Emblem
             var data=equips.GetData(name);
             // Original order: skill, red, blue, yellow. Keep the last two positions.
             if(data.Slots?.Count!=4) return;
+            // Do not migrate a custom four-slot layout as a legacy development save.
+            var current=ToolItemManager.GetCrestByName(name);
+            if((current && current.Slots?.Length==data.Slots.Count) || data.Slots.Exists(s=>Combat.VioletSelection.IsMaster(s.EquippedTool))) return;
             var empty=new ToolCrestsData.SlotData { IsUnlocked=true };
             data.Slots=new() { empty,empty,data.Slots[2],data.Slots[3],empty,empty };
             equips.SetData(name,data);
