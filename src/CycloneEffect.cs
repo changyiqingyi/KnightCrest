@@ -19,6 +19,7 @@ internal sealed class CycloneEffect
     private readonly AudioSource? pulseSound;
     private readonly bool originalMute;
     private readonly bool originallyHidden;
+    internal static Transform? ActiveTransform;
 
     internal static Vector2[] Outline(Vector2[] fallback)
     {
@@ -101,6 +102,7 @@ internal sealed class CycloneEffect
     internal void Start(bool rising)
     {
         owner.SetActive(true);
+        ActiveTransform=owner.transform;
         view.Play(loop);
         // Tint the crest's own vertices, leaving the reference atlas and shared materials intact.
         sprite.color=rising ? new Color32(WindOrbit.Red,255,WindOrbit.Blue,255) : originalColor;
@@ -124,6 +126,7 @@ internal sealed class CycloneEffect
     }
     internal void Stop()
     {
+        if(ReferenceEquals(ActiveTransform,owner.transform))ActiveTransform=null;
         if(owner)
         {
             owner.SetActive(false);

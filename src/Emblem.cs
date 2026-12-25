@@ -39,6 +39,11 @@ internal static class Emblem
     internal static ToolItemType Configure(CrestData crest)
     {
         var violet=NeedleforgePlugin.AddToolColor("KnightCrestViolet",new Color32(218,155,255,255),false);
+        // Red and white (Skill) tools can also sit in the violet socket,
+        // swapping freely with our four master arts. Needleforge's
+        // MultiSlot / MultiSlotNav read this same ValidTypes list for list
+        // filtering, selection, placement and navigation.
+        violet.AddValidTypes(ToolItemType.Red, ToolItemType.Skill);
         // Pixel coordinates measured from the top left of the full inventory sprite.
         static Vector2 At(float x,float y)=>new((x-Width/2)/Ppu,(Height/2-y)/Ppu);
         var top=crest.AddBlueSlot(At(737,228.75f),false);
@@ -55,6 +60,7 @@ internal static class Emblem
         crest.SetSlotNavigation(goldLeft,up:left,right:guard,down:goldRight);
         crest.SetSlotNavigation(goldRight,up:guard,left:goldLeft,right:right);
         VioletHeader.Type=violet.Type;
+        VioletHeader.Data=violet;
         return violet.Type;
     }
 

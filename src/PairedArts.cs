@@ -166,6 +166,7 @@ internal sealed class PairedArts
             group=new GameObject("KC Secondary Arts");
             group.SetActive(false);
             group.transform.SetParent(root.transform,false);
+            ArtImbuement.Mark(group);
             dash=assets.MakeStep(false); spin=assets.MakeStep(true);
             dashScale=dash.Scale; spinScale=spin.Scale;
             var blade=dash.CreateGameObject(group,hero);

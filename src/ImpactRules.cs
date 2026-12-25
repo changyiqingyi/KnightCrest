@@ -68,23 +68,27 @@ internal static class SteadyBody
         }
     }
 
-    static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> input, System.Reflection.MethodBase original)
+    static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> input)
     {
         var left=AccessTools.Method(typeof(HeroController),"RecoilLeft");
         var right=AccessTools.Method(typeof(HeroController),"RecoilRight");
         var wrap=AccessTools.Method(typeof(SteadyBody),nameof(Apply));
-        string origin=original.DeclaringType!.Name+"."+original.Name;
         foreach(var op in input)
         {
             if(!op.Calls(left) && !op.Calls(right)){yield return op;continue;}
             yield return new CodeInstruction(op.Calls(left)?OpCodes.Ldc_I4_1:OpCodes.Ldc_I4_0).MoveLabelsFrom(op);
-            yield return new CodeInstruction(OpCodes.Ldstr,origin);
             yield return new CodeInstruction(OpCodes.Call,wrap);
         }
     }
-    static void Apply(HeroController hero,bool left,string origin)
+    static void Apply(HeroController hero,bool left)
     {
-        if(hero==HeroController.UnsafeInstance && BlueTools.SteadyEquipped)return;
+        // Knight Crest follows the first game's Steady Body behaviour: normal
+        // needle impacts never produce horizontal recoil, including wall hits
+        // during master arts (whose FSM Finish() on recoilingLeft/Right would
+        // otherwise cancel the art). Long bounces, damage recoil, cast recoil
+        // and RecoilDown use separate entry points and stay intact.
+        if(hero==HeroController.UnsafeInstance &&
+           (BlueTools.SteadyEquipped || ChargeAccess.Equipped))return;
         if(left)hero.RecoilLeft();else hero.RecoilRight();
     }
 }
@@ -97,15 +101,24 @@ internal static class FlatWallContact
     {
         if(__0==null || __0.contactCount==0 || __0.gameObject.layer!=(int)PhysLayers.TERRAIN)return true;
         var h=HeroController.UnsafeInstance;
-        if(!h || !h.cState.onGround || !ChargeAccess.Equipped || h.CurrentConfigGroup is not {} cfg)return true;
+        if(!h || !h.cState.onGround || !ChargeAccess.Equipped)return true;
+        // Preserve legitimate up-slash ceiling and down-slash floor bounce.
+        if(h.cState.upAttacking || h.cState.downAttacking)return true;
         var attack=__instance.transform.parent;
-        if(!attack || (attack.gameObject!=cfg.NormalSlashObject && attack.gameObject!=cfg.AlternateSlashObject))return true;
+        // Apply to every melee attack of our crest, including the three master
+        // arts: their terrain thunks also call RecoilLeft/Right via
+        // SetAllowRecoilWhileRelinquished, which interrupts the art FSM.
+        if(!attack || !attack.transform.IsChildOf(((Component)h).transform))return true;
         if(__0.gameObject.GetComponent<ForceThunker>())return true;
         float foot=((Component)h).transform.position.y-1.1f;
+        bool graze=true;
         for(int i=0;i<__0.contactCount;i++){
             var c=__0.GetContact(i);
-            if(c.normal.y<.7f || c.point.y>foot)return true;
+            // A sloped floor or step edge can present a near-horizontal normal
+            // while still sitting below the hero's feet. Contact height, not
+            // normal, separates a floor graze from a real wall strike.
+            if(c.point.y>foot)graze=false;
         }
-        return false;
+        return !graze;
     }
 }

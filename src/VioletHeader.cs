@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Needleforge.Data;
 using TeamCherry.NestedFadeGroup;
 using UnityEngine;
 
@@ -10,7 +11,19 @@ namespace KnightCrest;
 internal static class VioletHeader
 {
     internal static ToolItemType Type;
+    internal static ColorData? Data;
     private static Sprite? glyph;
+
+    // Share the exact colour set Needleforge uses for slot filtering and
+    // placement, so the violet slot and red/white tools always agree on
+    // whether an equip swap is allowed.
+    internal static bool Accepts(ToolItemType type) =>
+        (int)Type > 3 && Data!=null && Data.ValidTypes.Contains(type);
+
+    // Native tool colours the violet socket accepts. Master arts must never
+    // flow the other way into these native slots.
+    internal static bool NativeCompatible(ToolItemType type) =>
+        type is ToolItemType.Red or ToolItemType.Skill;
 
     [HarmonyPriority(Priority.Last)]
     private static void Postfix(NestedFadeGroupSpriteRenderer[] ___listSectionHeaders)

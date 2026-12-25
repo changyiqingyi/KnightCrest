@@ -170,7 +170,7 @@ internal static class BladeArc
             double air=Math.Exp(-Math.Pow((t-.091)/.052,2))*(high-low);
             double body=Math.Sin(2*Math.PI*(310*t-300*t*t))*Math.Exp(-12*t);
             double ring=Math.Sin(2*Math.PI*1840*t)*Math.Exp(-17*t);
-            samples[i]=(float)((.55*air+.23*body+.08*ring)*Math.Min(1,t*110)*Math.Min(1,(.4-t)*30));
+            samples[i]=GreatSound.Gain*(float)((.55*air+.23*body+.08*ring)*Math.Min(1,t*110)*Math.Min(1,(.4-t)*30));
         }
         var clip=AudioClip.Create("KC Silk Edge",samples.Length,1,rate,false);
         clip.SetData(samples,0);

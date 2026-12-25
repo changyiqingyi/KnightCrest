@@ -10,7 +10,7 @@ namespace KnightCrest;
 [BepInDependency("org.silksong-modding.unityhelper", "1.2.0")]
 [BepInDependency("org.silksong-modding.i18n", "1.0.2")]
 [BepInDependency("Patchwork",BepInDependency.DependencyFlags.SoftDependency)]
-[BepInPlugin(Id, "Knight Crest", "1.2.2")]
+[BepInPlugin(Id, "Knight Crest", "1.3.0")]
 [BepInDependency("io.github.needleforge", "0.11.0")]
 [BepInDependency("org.silksong-modding.prepatcher", "1.4.0")]
 public sealed class Plugin : BaseUnityPlugin
@@ -82,6 +82,9 @@ public sealed class Plugin : BaseUnityPlugin
         CrestCompletion.Log=Logger;
         patches.PatchAll(typeof(CrestCompletion));
         Combat.BlueTools.Register(patches,Logger,Sheet,Emblem.Configure(crest));
+        patches.PatchAll(typeof(Combat.DownBounce));
+        patches.PatchAll(typeof(Combat.ArtImbuement));
+        patches.PatchAll(typeof(Combat.BenchRefill));
         patches.PatchAll(typeof(Combat.FlatWallContact));
         patches.PatchAll(typeof(Combat.MatoLift));
         patches.PatchAll(typeof(Emblem.PreviewPosition));
@@ -90,6 +93,7 @@ public sealed class Plugin : BaseUnityPlugin
         patches.PatchAll(typeof(Emblem.Caption));
         patches.PatchAll(typeof(VioletHeader));
         patches.PatchAll(typeof(VioletSwap));
+        patches.PatchAll(typeof(VioletOccupancy));
 
         var arts = new Combat.PairedArts(crest, Logger);
         var moves = crest.Moveset;
@@ -157,6 +161,7 @@ public sealed class Plugin : BaseUnityPlugin
                 catch(System.Exception ex){Logger.LogError($"KC sprint override failed: {ex}");}
             }
             Combat.GreatSlash.Configure(moves, Logger, arts);
+            Combat.ArtImbuement.Mark(moves.ChargedSlash?.GameObject);
             Combat.SheoView.Bind(moves.ConfigGroup?.ChargeSlash?.transform.parent);
         };
         registered = crest;

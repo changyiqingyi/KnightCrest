@@ -66,7 +66,7 @@ internal sealed class CombatBank
             int channels=r.ReadInt32(),rate=r.ReadInt32(),samples=r.ReadInt32();
             if(sounds.ContainsKey(key)){input.Seek(samples*2,SeekOrigin.Current);return;}
             var pcm=new float[samples];
-            for(int i=0;i<samples;i++)pcm[i]=r.ReadInt16()/32768f;
+            for(int i=0;i<samples;i++)pcm[i]=GreatSound.Gain*r.ReadInt16()/32768f;
             var clip=AudioClip.Create(key,samples/channels,channels,rate,false);
             clip.hideFlags=HideFlags.HideAndDontSave;
             if(!clip.SetData(pcm,0))throw new InvalidDataException(key);

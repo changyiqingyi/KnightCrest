@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection.Emit;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -124,6 +125,7 @@ internal static class BlueTools
         var create=maker==null ? null : AccessTools.Method(maker,"CreateBasicTool");
         if(create!=null)harmony.Patch(create,prefix:new HarmonyMethod(typeof(BlueTools),nameof(Reuse)));
         else log.LogWarning("KC duplicate guard unavailable");
+        harmony.PatchAll(typeof(HeroAnimSpeed));
         harmony.PatchAll(typeof(SlotIcon));
         harmony.PatchAll(typeof(Size));
         harmony.PatchAll(typeof(Power));
@@ -241,15 +243,69 @@ internal static class BlueTools
         }
     }
 
+    // Other crests' body animation uses the native quickening speed branch in
+    // HeroAnimationController::UpdateAnimation. Share that condition so attack
+    // duration, cooldown and body animation speed stay in sync; do not enable
+    // ActivateQuickening itself (which would also change run speed and VFX).
+    internal static bool QuickActive(HeroController hero) =>
+        hero.IsUsingQuickening || (quick!=null && quick.IsEquipped && !ChargeAccess.Equipped);
+
+    [HarmonyPatch(typeof(HeroAnimationController),"UpdateAnimation")]
+    static class HeroAnimSpeed
+    {
+        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> input,
+            System.Reflection.MethodBase original)
+        {
+            var native=AccessTools.Method(typeof(HeroController),"get_IsUsingQuickening");
+            var speedMult=AccessTools.Method(typeof(HeroControllerConfig),"get_QuickAttackSpeedMult");
+            var shared=AccessTools.Method(typeof(BlueTools),nameof(QuickActive));
+            var code=input.ToList();
+            // UpdateAnimation has two quickening checks: the attack-speed one
+            // (followed by QuickAttackSpeedMult) and the "Walk Q" one. Replace
+            // only the attack branch so walking animation stays untouched.
+            int index=-1;
+            for(int i=0;i<code.Count && index<0;i++)
+            {
+                if(!code[i].Calls(native))continue;
+                for(int j=i+1;j<System.Math.Min(i+16,code.Count);j++)
+                    if(code[j].Calls(speedMult)){index=i;break;}
+            }
+            if(index<0)
+            {
+                log.LogWarning($"KC quick animation speed skipped: {original.Name} has no attack quickening check");
+                return code;
+            }
+            code[index].operand=shared;
+            return code;
+        }
+    }
+
     [HarmonyPatch(typeof(HeroController),"DidAttack")]
     static class Speed
     {
         static void Postfix(HeroController __instance,ref float ___attack_cooldown,ref float ___attackDuration)
         {
             if(__instance!=HeroController.UnsafeInstance || !quick.IsEquipped)return;
-            float old=___attack_cooldown;
-            ___attack_cooldown=BlueRules.Cooldown(old);
-            ___attackDuration=Mathf.Min(BlueRules.Duration(___attackDuration),___attack_cooldown);
+            if(ChargeAccess.Equipped)
+            {
+                float old=___attack_cooldown;
+                ___attack_cooldown=BlueRules.Cooldown(old);
+                ___attackDuration=Mathf.Min(BlueRules.Duration(___attackDuration),___attack_cooldown);
+                return;
+            }
+            var cfg=__instance.Config;
+            if(!cfg)return;
+            float native=cfg.AttackCooldownTime;
+            float quickCd=cfg.QuickAttackCooldownTime;
+            float mult=cfg.QuickAttackSpeedMult;
+            if(native<=0 || quickCd<=0 || mult<=0)return;
+            // HeroAnimationController::UpdateAnimation speeds the body clip up
+            // by the same mult, so attackDuration stays matched to the clip and
+            // Update() will not hard-stop UpSlash via StopAttack().
+            float duration=___attackDuration/mult;
+            float cooldown=Mathf.Min(___attack_cooldown,native)*(quickCd/native);
+            ___attackDuration=duration;
+            ___attack_cooldown=Mathf.Max(duration,cooldown);
         }
     }
 }

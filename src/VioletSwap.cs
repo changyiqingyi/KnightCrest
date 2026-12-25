@@ -11,7 +11,7 @@ internal static class VioletSwap
     // Both the slot and the tool list pass their own colour. Never patch
     // the parameterless bench check shared by crest selection and crafting.
     private static bool Allowed(InventoryItemToolManager manager, ToolItemType type) =>
-        (int)VioletHeader.Type > 0 && type == VioletHeader.Type &&
+        VioletHeader.Accepts(type) &&
         Combat.ChargeAccess.Equipped && !manager.IsHeroCursed;
 
     [HarmonyPrefix]
