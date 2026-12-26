@@ -68,8 +68,13 @@ internal static class SteadyBody
         }
     }
 
-    static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> input)
+    static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> input,System.Reflection.MethodBase original)
     {
+        // Thunks belong to the attacking object. TinkEffect lives on the
+        // target and receives the attacking GameObject as its first argument.
+        var type=original.DeclaringType;
+        var source=type==typeof(NailSlashTerrainThunk) || type==typeof(NailSlashRecoil)
+            ? OpCodes.Ldarg_0 : type==typeof(TinkEffect) ? OpCodes.Ldarg_1 : OpCodes.Ldnull;
         var left=AccessTools.Method(typeof(HeroController),"RecoilLeft");
         var right=AccessTools.Method(typeof(HeroController),"RecoilRight");
         var wrap=AccessTools.Method(typeof(SteadyBody),nameof(Apply));
@@ -77,18 +82,22 @@ internal static class SteadyBody
         {
             if(!op.Calls(left) && !op.Calls(right)){yield return op;continue;}
             yield return new CodeInstruction(op.Calls(left)?OpCodes.Ldc_I4_1:OpCodes.Ldc_I4_0).MoveLabelsFrom(op);
+            yield return new CodeInstruction(source);
             yield return new CodeInstruction(OpCodes.Call,wrap);
         }
     }
-    static void Apply(HeroController hero,bool left)
+    static bool FromArt(UnityEngine.Object? source)
     {
-        // Knight Crest follows the first game's Steady Body behaviour: normal
-        // needle impacts never produce horizontal recoil, including wall hits
-        // during master arts (whose FSM Finish() on recoilingLeft/Right would
-        // otherwise cancel the art). Long bounces, damage recoil, cast recoil
-        // and RecoilDown use separate entry points and stay intact.
-        if(hero==HeroController.UnsafeInstance &&
-           (BlueTools.SteadyEquipped || ChargeAccess.Equipped))return;
+        if(!ChargeAccess.Equipped)return false;
+        var obj=source is Component c && c ? c.gameObject : source as GameObject;
+        // The same marker is attached to the great slash and paired arts
+        // even without any nail imbuement. A queued wall hit retains its owner.
+        if(obj && obj!.GetComponentInParent<ArtImbuement>(true))return true;
+        return ChargeAccess.ArtLive;
+    }
+    static void Apply(HeroController hero,bool left,UnityEngine.Object? source)
+    {
+        if(hero==HeroController.UnsafeInstance && (BlueTools.SteadyEquipped || FromArt(source)))return;
         if(left)hero.RecoilLeft();else hero.RecoilRight();
     }
 }

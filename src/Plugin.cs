@@ -10,7 +10,7 @@ namespace KnightCrest;
 [BepInDependency("org.silksong-modding.unityhelper", "1.2.0")]
 [BepInDependency("org.silksong-modding.i18n", "1.0.2")]
 [BepInDependency("Patchwork",BepInDependency.DependencyFlags.SoftDependency)]
-[BepInPlugin(Id, "Knight Crest", "1.3.0")]
+[BepInPlugin(Id, "Knight Crest", "1.3.1")]
 [BepInDependency("io.github.needleforge", "0.11.0")]
 [BepInDependency("org.silksong-modding.prepatcher", "1.4.0")]
 public sealed class Plugin : BaseUnityPlugin

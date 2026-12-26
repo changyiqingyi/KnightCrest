@@ -11,6 +11,7 @@ internal static class ChargeAccess
     private static PairedArts? arts;
     private static CrestData? crest;
     internal static bool Equipped=>crest?.IsEquipped==true;
+    internal static bool ArtLive=>arts?.ArtLive==true;
     [ThreadStatic] private static bool evaluating;
     public static void Install(Harmony harmony, CrestData owner, PairedArts paired)
     {

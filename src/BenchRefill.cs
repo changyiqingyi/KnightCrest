@@ -22,7 +22,7 @@ internal static class BenchRefill
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(ToolItemManager),"TryReplenishTools")]
-    private static bool FreeRefill(bool doReplenish,ToolItemManager.ReplenishMethod method)
+    private static bool FreeRefill(bool doReplenish,ToolItemManager.ReplenishMethod method,ref bool __result)
     {
         if(!ChargeAccess.Equipped || !doReplenish ||
            method is not (ToolItemManager.ReplenishMethod.Bench or ToolItemManager.ReplenishMethod.BenchSilent))return true;
@@ -40,8 +40,17 @@ internal static class BenchRefill
                 data.SetToolData(tool.name,entry);
                 changed=true;
             }
-            if(tool is ToolItemStatesLiquid liquid)liquid.RefillRefills(false);
+            if(tool is ToolItemStatesLiquid liquid)
+            {
+                var reserve=liquid.LiquidSavedData;
+                if(reserve.RefillsLeft< liquid.RefillsMax || reserve.UsedExtra)
+                {
+                    liquid.RefillRefills(false);
+                    changed=true;
+                }
+            }
         }
+        __result=changed;
         if(changed)
         {
             ToolItemManager.ReportAllBoundAttackToolsUpdated();

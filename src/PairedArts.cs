@@ -25,6 +25,12 @@ internal sealed class PairedArts
     }
     internal Vector2 GreatScale { private get; set; }
     private readonly DashGrace grace=new();
+    // Some environmental callbacks supply no attacking object. Limit the
+    // fallback to the active paired group or an enabled great-slash hitbox.
+    private GameObject? artGroup;
+    private Collider2D? greatHit;
+    internal bool ArtLive => (artGroup && artGroup!.activeInHierarchy) ||
+        (greatHit && greatHit!.isActiveAndEnabled);
     private bool tracking;
     private HeroController? sprinter;
     private int lastSprint;
@@ -98,6 +104,7 @@ internal sealed class PairedArts
     {
         var hero=HeroController.instance;
         var runner=new PairedAction(hero,crestOwner,effects,root,log);
+        artGroup=runner.Group;
         const string special="KC PAIRED";
         const string basic="KC GREAT SLASH";
         var specialState=fsm.AddState("KnightCrest Paired Arts");
@@ -127,7 +134,9 @@ internal sealed class PairedArts
                 steps[0].DamageMult=stats.damage;
                 steps[0].Scale=Vector2.Scale(GreatScale,stats.range);
             }
-            InkField.Arm(crestOwner.Moveset.ConfigGroup?.ChargeSlash?.transform);
+            var great=crestOwner.Moveset.ConfigGroup?.ChargeSlash?.transform;
+            greatHit=great?.Find("Knight Great Slash")?.GetComponent<PolygonCollider2D>();
+            InkField.Arm(great);
             GreatVoice.Attach(crestOwner.Moveset.ConfigGroup?.ChargeSlash?.transform);
             fsm.Fsm.Event(basic);
         });
@@ -141,6 +150,7 @@ internal sealed class PairedArts
         private readonly CrestData crestOwner;
         private readonly ManualLogSource log;
         private readonly GameObject group;
+        internal GameObject Group=>group;
         private readonly ChargedAttack.Step dash,spin;
         private readonly Vector2 dashScale,spinScale;
         private ChargedAttack.Step? currentHit;

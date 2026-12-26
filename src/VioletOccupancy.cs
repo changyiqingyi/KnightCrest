@@ -99,7 +99,7 @@ internal static class VioletOccupancy
     [HarmonyPatch(typeof(InventoryItemToolManager),"TryPickupOrPlaceTool",
         new[]{typeof(ToolItem)})]
     [HarmonyPriority(Priority.Last)]
-    private static bool DisplaceViolet(InventoryItemToolManager __instance,ToolItem tool)
+    private static bool DisplaceViolet(InventoryItemToolManager __instance,ToolItem tool,ref bool __result)
     {
         if(!tool || !VioletHeader.Accepts(tool.Type) || __instance.IsHeroCursed)return true;
         var slot=VioletSlot(__instance);
@@ -108,12 +108,18 @@ internal static class VioletOccupancy
         // occupied: displace the old tool directly instead of letting the
         // native pickup fail on "no empty slot" (which also leaves EquipState
         // set to PlaceTool and can confuse subsequent clicks).
-        PickedUpToolProp?.SetValue(__instance,tool);
+        if(PickedUpToolProp?.CanWrite!=true)return true;
+        PickedUpToolProp.SetValue(__instance,tool);
         // PlaceTool only plays the tool tween from the originally selected
         // list item when selectedBeforePickup is set; the native pickup path
         // normally assigns it before calling PlaceTool.
         SelectedBeforePickupField?.SetValue(__instance,__instance.CurrentSelected);
         __instance.PlaceTool(slot,true);
+        // DoPress calls ReportFailure on false. Check the actual slot first:
+        // another plugin may reject placement even after we select the tool.
+        __result=slot.EquippedItem==tool;
+        if(__result)__instance.RefreshTools();
+        else if(__instance.PickedUpTool==tool)PickedUpToolProp.SetValue(__instance,null);
         return false;
     }
 }

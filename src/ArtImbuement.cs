@@ -18,6 +18,12 @@ internal sealed class ArtImbuement : MonoBehaviour
     private static GameObject? crystalHost;
     private static Transform? attacksRoot;
     private static readonly List<GameObject> HostChildren=new();
+    // Native Recycle restores the old parent BEFORE disabling. Do the same
+    // for our reusable clones without returning them to the game's pool.
+    private static readonly List<ParticleSystemAutoDisable> AutoDisable=new();
+    private static readonly System.Action<ParticleSystemAutoDisable>? RestoreParent=
+        AccessTools.Method(typeof(ParticleSystemAutoDisable),"Reparent",System.Type.EmptyTypes)
+            ?.CreateDelegate(typeof(System.Action<ParticleSystemAutoDisable>)) as System.Action<ParticleSystemAutoDisable>;
     private static readonly Dictionary<NailElements,GameObject[]> Effects=new();
     private static readonly Dictionary<NailElements,GameObject[]> Mirrors=new();
     private static readonly Dictionary<GameObject,Vector3> NativePositions=new();
@@ -57,6 +63,7 @@ internal sealed class ArtImbuement : MonoBehaviour
             parent.y!=0 ? world.y/parent.y : world.y,
             parent.z!=0 ? world.z/parent.z : world.z);
         HostChildren.Clear();
+        AutoDisable.Clear();
         Effects.Clear();
         Mirrors.Clear();
         NativePositions.Clear();
@@ -119,6 +126,8 @@ internal sealed class ArtImbuement : MonoBehaviour
                 Mirrors[element]=mirrors.ToArray();
             }
         }
+        // Cache before the emitters can detach from their original hierarchy.
+        AutoDisable.AddRange(clone.GetComponentsInChildren<ParticleSystemAutoDisable>(true));
         clone.SetActive(true);
         crystalHost=clone;
         return clone;
@@ -146,6 +155,9 @@ internal sealed class ArtImbuement : MonoBehaviour
     {
         var host=Host(hero);
         if (!host || !Effects.TryGetValue(element,out var targets)) return;
+        if(RestoreParent!=null)
+            foreach(var auto in AutoDisable)
+                if(auto && auto.isActiveAndEnabled)RestoreParent(auto);
         foreach(var child in HostChildren)
         {
             child.SetActive(false);
